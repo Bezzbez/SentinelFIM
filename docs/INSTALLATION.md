@@ -24,8 +24,8 @@ Third-party packages, pinned in `requirements.txt`:
 ## Steps (Windows PowerShell)
 
 ```powershell
-git clone <repository URL> FileIntegrityMonitor
-cd FileIntegrityMonitor
+git clone https://github.com/Bezzbez/SentinelFIM.git
+cd SentinelFIM
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
@@ -101,9 +101,9 @@ FIMS does not install a service. To start the monitor when you log on, create a 
 Task Scheduler that runs, in the project folder:
 
 ```text
-Program:   C:\path\to\FileIntegrityMonitor\.venv\Scripts\python.exe
+Program:   C:\path\to\SentinelFIM\.venv\Scripts\python.exe
 Arguments: -m src.main --config config/me.local.json monitor
-Start in:  C:\path\to\FileIntegrityMonitor
+Start in:  C:\path\to\SentinelFIM
 ```
 
 Run it under your own account, not SYSTEM, so that it uses your key directory.
