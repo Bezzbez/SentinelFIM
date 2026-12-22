@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<section class="card message">
+  <p class="hint">Error {{ code }}</p>
+  <h1>{{ title }}</h1>
+  <p>{{ detail|printable }}</p>
+  <p><a href="{{ url_for('pages.overview') }}">Go to the overview</a></p>
+</section>
+{% endblock %}

@@ -1,0 +1,13 @@
+{
+  "monitored_directories": ["monitored_files"],
+  "exclude_directories": [".git", "__pycache__", ".venv"],
+  "exclude_patterns": ["*.tmp", "*.swp"],
+  "baseline_directory": "baselines",
+  "report_directory": "reports",
+  "log_directory": "logs",
+  "monitoring": {
+    "debounce_seconds": 1.0,
+    "reconcile_interval_seconds": 300,
+    "max_pending_paths": 10000
+  }
+}

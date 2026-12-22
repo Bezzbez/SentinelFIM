@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% from "macros.html" import event_table, icon, severity, time, words %}
+{% block title %}Overview{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='chart.umd.min.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+{% endblock %}
+{% block content %}
+<div class="heading" data-refresh="15">
+  <h1>Overview</h1>
+  <nav class="periods" aria-label="Period">
+    {% for key, label in periods.items() %}
+    <a href="{{ url_for('pages.overview', period=key) }}"{% if key == period %} aria-current="true"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+</div>
+
+<section id="live-posture" class="posture {{ posture.level }}" aria-label="Overall state">
+  <div class="posture-mark">{{ icon('shield-' ~ posture.level, 40) }}</div>
+  <div class="posture-text">
+    <p class="posture-title">{{ posture.title }}</p>
+    <ul class="chips">
+      {% for reason in posture.reasons %}<li>{{ reason }}</li>{% endfor %}
+    </ul>
+  </div>
+  <a class="posture-action" href="{{ url_for('pages.alerts') if posture.level != 'good' else url_for('pages.files') }}">{{ 'Review alerts' if posture.level != 'good' else 'See files' }} →</a>
+</section>
+
+<div id="live-state" class="tiles state-tiles">
+  <section class="card tile with-icon">
+    <span class="tile-icon">{{ icon('monitor') }}</span>
+    <h2>Monitoring</h2>
+    <p class="state {{ monitor.level }}"><span class="dot" aria-hidden="true"></span>{{ monitor.label }}</p>
+    <p class="hint">{% if monitor.problem %}{{ monitor.problem|printable }}{% elif monitor.status %}Last update {{ time(monitor.status.updated_at) }} UTC{% else %}Start it with <code>python -m src.main monitor</code>{% endif %}</p>
+  </section>
+  <section class="card tile with-icon">
+    <span class="tile-icon">{{ icon('fingerprint') }}</span>
+    <h2>Baseline</h2>
+    <p class="state {{ baseline.level }}"><span class="dot" aria-hidden="true"></span>{{ baseline.label }}</p>
+    <p class="hint">{% if baseline.baseline %}{{ '{:,}'.format(baseline.baseline.files|length) }} monitored files{% else %}<a href="{{ url_for('pages.files') }}">See the reason</a>{% endif %}</p>
+  </section>
+  <section class="card tile with-icon">
+    <span class="tile-icon">{{ icon('files') }}</span>
+    <h2>Last verification</h2>
+    {% if latest and latest_is_current %}
+    {% set count = latest.findings|length %}
+    <p class="state {{ 'warning' if count else 'good' }}"><span class="dot" aria-hidden="true"></span>{{ '{:,}'.format(count) if count else 'No' }} difference{{ '' if count == 1 else 's' }}</p>
+    <p class="hint">{{ time(latest.verified_at) }} UTC</p>
+    {% else %}
+    <p class="state {{ 'critical' if latest_problem else 'warning' }}"><span class="dot" aria-hidden="true"></span>{{ 'Not trusted' if latest_problem else 'Outdated' if latest else 'None yet' }}</p>
+    <p class="hint"><a href="{{ url_for('pages.files') }}">Verify now</a></p>
+    {% endif %}
+  </section>
+</div>
+
+<div id="live-numbers" class="tiles">
+  {% for label, value, link, symbol, accent in [
+    ('Security events', total, url_for('pages.events'), 'pulse', 'accent-blue'),
+    ('Critical events', severities['CRITICAL'], url_for('pages.events', severity='CRITICAL'), 'critical', 'accent-critical'),
+    ('New files', files['FILE_CREATED'], url_for('pages.events', type='FILE_CREATED'), 'file-new', 'accent-teal'),
+    ('Modified files', files['FILE_MODIFIED'], url_for('pages.events', type='FILE_MODIFIED'), 'file-changed', 'accent-violet'),
+    ('Deleted files', files['FILE_DELETED'], url_for('pages.events', type='FILE_DELETED'), 'file-deleted', 'accent-slate'),
+  ] %}
+  <a class="card tile number {{ accent }}{% if label == 'Critical events' and value %} alarming{% endif %}" href="{{ link }}">
+    <h2>{{ label }}</h2>
+    <p class="value">{{ '{:,}'.format(value) }}</p>
+    <span class="tile-icon">{{ icon(symbol) }}</span>
+    <p class="hint">last {{ periods[period] }}</p>
+  </a>
+  {% endfor %}
+</div>
+
+<div class="charts">
+  <figure class="card">
+    <figcaption>
+      <h2>Events over time</h2>
+      <ul class="legend" aria-label="Colors">
+        <li class="critical">Critical</li><li class="high">High</li><li class="lower">Medium and lower</li>
+      </ul>
+    </figcaption>
+    <div class="plot"><canvas id="timeline" role="img" aria-label="Number of events per {{ 'hour' if period == '24h' else 'day' }} and severity; the table below has the same data"></canvas></div>
+    <details>
+      <summary>Show as table</summary>
+      <div class="scroll" id="live-timeline">
+      <table class="numbers">
+        <thead><tr><th>{{ 'Hour' if period == '24h' else 'Day' }} (UTC)</th>{% for level in severities|reverse %}<th>{{ level|capitalize }}</th>{% endfor %}</tr></thead>
+        <tbody>
+        {% for row in timeline|reverse %}
+          <tr><td>{{ row.moment }}</td>{% for level in severities|reverse %}<td>{{ '{:,}'.format(row.counts[level]) }}</td>{% endfor %}</tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </details>
+  </figure>
+  <div class="side">
+    <section class="card" id="live-mix">
+      <h2>Severity mix</h2>
+      {% if total %}
+      <svg class="mix" viewBox="0 0 100 4" preserveAspectRatio="none" role="img" aria-label="Share of each severity; the list below has the numbers">
+        {% set ns = namespace(x=0) %}
+        {% for part in mix if part.count %}
+        <rect class="fill-{{ part.key }}" x="{{ ns.x }}" y="0" width="{{ part.percent }}" height="4"/>
+        {% set ns.x = ns.x + part.percent %}
+        {% endfor %}
+      </svg>
+      <ul class="mix-legend">
+        {% for part in mix %}
+        <li class="{{ part.key }}"><span>{{ part.label }}</span><strong>{{ '{:,}'.format(part.count) }}</strong><span class="hint">{{ part.percent }} %</span></li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="empty">No events in the last {{ periods[period] }}.</p>{% endif %}
+    </section>
+    <section class="card" id="live-paths">
+      <h2>Most active paths</h2>
+      {% if paths %}
+      <ol class="bars">
+        {% for path, count in paths %}
+        <li>
+          <a href="{{ url_for('pages.events', search=path) }}" class="bar-label">{{ path|printable }}</a>
+          <span class="bar-value">{{ '{:,}'.format(count) }}</span>
+          <svg class="bar" viewBox="0 0 100 2" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="0" width="{{ (100 * count / top_path_count)|round(1) }}" height="2"/></svg>
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}<p class="empty">No file events in the last {{ periods[period] }}.</p>{% endif %}
+    </section>
+  </div>
+</div>
+
+<div class="charts">
+  <figure class="card">
+    <figcaption><h2>Events by type</h2></figcaption>
+    <div class="plot"><canvas id="types" role="img" aria-label="Number of events per type; the table below has the same data"></canvas></div>
+    <details>
+      <summary>Show as table</summary>
+      <div class="scroll" id="live-types">
+      <table class="numbers">
+        <thead><tr><th>Type</th><th>Events</th></tr></thead>
+        <tbody>
+        {% for name, count in types %}
+          <tr><td>{{ words(name) }}</td><td>{{ '{:,}'.format(count) }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </details>
+  </figure>
+  <section class="card" id="live-alerts">
+    <div class="heading"><h2>Latest alerts</h2><a href="{{ url_for('pages.alerts') }}">All alerts</a></div>
+    {% if latest_alerts %}
+    <ol class="feed">
+      {% for event in latest_alerts %}
+      <li class="{{ event.severity.value|lower }}">
+        <a href="{{ url_for('pages.event', event_id=event.event_id) }}">
+          <span class="feed-title">{{ severity(event.severity) }} {{ words(event.event_type) }}</span>
+          <span class="feed-path">{{ (event.path if event.path is not none else event.detail)|printable }}</span>
+          <span class="hint">{{ time(event.timestamp) }} UTC</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ol>
+    {% else %}
+    <p class="empty">{{ icon('check', 18) }} No alerts in the last {{ periods[period] }}.</p>
+    {% endif %}
+  </section>
+</div>
+{# A data block: browsers never run it, so the content security policy allows it. #}
+<script type="application/json" id="chart-data">{{ chart_data|tojson }}</script>
+
+<section class="card" id="live-recent">
+  <div class="heading"><h2>Recent activity</h2><a href="{{ url_for('pages.events') }}">All events</a></div>
+  {% if recent %}{{ event_table(recent) }}{% else %}
+  <p class="empty">No events in the last {{ periods[period] }}.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<div class="heading"><h1>Settings</h1></div>
+{% if problem %}<p class="notice critical" role="alert">{{ problem|printable }}</p>{% endif %}
+<form class="settings" method="post" autocomplete="off">
+  <input type="hidden" name="form_token" value="{{ form_token() }}">
+  <input type="hidden" name="version" value="{{ version }}">
+  <fieldset class="card">
+    <legend>Monitored files</legend>
+    <p class="hint">One entry per line. A change here needs a new baseline, which you approve on the command line.</p>
+    <label>Monitored directories
+      <textarea name="monitored_directories" rows="4" spellcheck="false">{{ values['monitored_directories'] }}</textarea>
+      <span class="hint">{% if config.dashboard.allowed_roots %}You can add directories inside:
+        {% for root in config.dashboard.allowed_roots %}<code>{{ root|string|printable }}</code>{{ ', ' if not loop.last }}{% endfor %}
+        {% else %}Directories can be removed here. To allow adding some, set <code>dashboard.allowed_roots</code> in the configuration file.{% endif %}</span>
+    </label>
+    <label>Excluded directory names
+      <textarea name="exclude_directories" rows="4" spellcheck="false">{{ values['exclude_directories'] }}</textarea>
+    </label>
+    <label>Excluded file patterns
+      <textarea name="exclude_patterns" rows="4" spellcheck="false">{{ values['exclude_patterns'] }}</textarea>
+    </label>
+  </fieldset>
+  <fieldset class="card">
+    <legend>Alerts, monitoring and log</legend>
+    <label>Alert from severity
+      <select name="alert_severity">
+        {% for level in severities %}<option value="{{ level }}"{% if values['alert_severity'] == level %} selected{% endif %}>{{ level|capitalize }}</option>{% endfor %}
+      </select>
+      <span class="hint">Less severe events are still recorded.</span>
+    </label>
+    {% for number in numbers %}
+    <label>{{ number.label }}
+      <input name="{{ number.field }}" inputmode="decimal" required value="{{ values[number.field] }}">
+      <span class="hint">{{ number.help }}</span>
+    </label>
+    {% endfor %}
+  </fieldset>
+  <fieldset class="card confirm">
+    <legend>Confirm</legend>
+    <label>Your password
+      <input type="password" name="password" autocomplete="current-password" maxlength="256" required>
+      <span class="hint">Each change is recorded as a security event.</span>
+    </label>
+    <button>Save settings</button>
+  </fieldset>
+</form>
+{% endblock %}

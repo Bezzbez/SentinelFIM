@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "macros.html" import event_filters, paging, severity, sortable, time, words with context %}
+{% block title %}Alerts{% endblock %}
+{% block content %}
+<div class="heading"><h1>Alerts</h1></div>
+<p class="lead">Events that someone should check promptly. An alert describes what a change could mean; it does not prove an attack.</p>
+{{ event_filters(severities, types) }}
+<section class="card">
+  {% if events %}
+  <div class="scroll">
+  <table class="events">
+    <thead><tr>
+      {{ sortable('Time (UTC)', 'time', sort, order) }}
+      {{ sortable('Severity', 'severity', sort, order) }}
+      {{ sortable('Category', 'type', sort, order) }}
+      {{ sortable('Path', 'path', sort, order) }}
+      <th>Verification</th><th>Event ID</th>
+    </tr></thead>
+    <tbody>
+    {% for event in events %}
+      <tr>
+        <td class="fixed">{{ time(event.timestamp) }}</td>
+        <td>{{ severity(event.severity) }}</td>
+        <td>{{ words(event.event_type) }}</td>
+        <td class="path">{{ (event.path if event.path is not none else event.detail)|printable }}</td>
+        <td>{{ words(event.verification) }}</td>
+        <td class="fixed"><a href="{{ url_for('pages.event', event_id=event.event_id) }}" title="{{ event.event_id }}">{{ event.event_id[:8] }}</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="empty">{{ 'No alert matches these filters.' if request.args else 'No alerts were recorded.' }}</p>
+  {% endif %}
+  {{ paging(page, pages, total, 'alert') }}
+</section>
+{% endblock %}

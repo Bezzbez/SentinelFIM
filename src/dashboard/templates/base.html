@@ -1,0 +1,51 @@
+{% from "macros.html" import icon %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>{% block title %}FIMS{% endblock %} · FIMS</title>
+  <link rel="icon" href="{{ url_for('static', filename='icon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  {% block scripts %}{% endblock %}
+</head>
+<body{% if not g.logged_in %} class="bare"{% endif %}>
+{% if g.logged_in %}
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="sidebar">
+    <a class="brand" href="{{ url_for('pages.overview') }}">
+      <span class="brand-mark">{{ icon('shield-good', 22) }}</span>
+      <span>FIMS<small>File integrity monitoring</small></span>
+    </a>
+    <nav aria-label="Main">
+      <p class="nav-heading">Monitor</p>
+      {% for endpoint, label, symbol in [
+        ('pages.overview', 'Overview', 'overview'), ('pages.alerts', 'Alerts', 'alert'),
+        ('pages.files', 'File integrity', 'files'), ('pages.events', 'Event history', 'history')
+      ] %}
+      <a href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint %} aria-current="page"{% endif %}>{{ icon(symbol, 18) }}<span>{{ label }}</span></a>
+      {% endfor %}
+      <p class="nav-heading">Manage</p>
+      {% for endpoint, label, symbol in [('pages.reports', 'Reports', 'reports'), ('pages.edit_settings', 'Settings', 'settings')] %}
+      <a href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint %} aria-current="page"{% endif %}>{{ icon(symbol, 18) }}<span>{{ label }}</span></a>
+      {% endfor %}
+    </nav>
+    <div class="account" id="live-monitor">
+      {% if monitor %}
+      <p class="monitor-state state {{ monitor.level }}"><span class="dot" aria-hidden="true"></span><span>Monitor<strong>{{ monitor.label }}</strong></span></p>
+      {% endif %}
+      <form method="post" action="{{ url_for('pages.logout') }}">
+        <input type="hidden" name="form_token" value="{{ form_token() }}">
+        <button class="quiet">{{ icon('logout', 16) }}Log out</button>
+      </form>
+    </div>
+  </header>
+{% endif %}
+  <main id="main">
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+    <p class="notice {{ category }}" role="status">{{ message|printable }}</p>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

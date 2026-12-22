@@ -1,0 +1,43 @@
+# Runs the tests and the style checks on every push and pull request.
+# Actions are pinned to commits, so a changed tag cannot change what runs here.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        python: ["3.12", "3.14"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      # The tests check that they run in a virtual environment, as documented.
+      - name: Install
+        shell: bash
+        run: |
+          python -m venv .venv
+          if [ -d .venv/Scripts ]; then bin=.venv/Scripts; else bin=.venv/bin; fi
+          echo "$PWD/$bin" >> "$GITHUB_PATH"
+          "$bin/python" -m pip install --disable-pip-version-check -r requirements-dev.txt
+      - name: Style
+        run: |
+          python -m pyflakes src tests
+          python -m pycodestyle src tests
+      - name: Tests
+        run: |
+          python -m coverage run -m pytest -q -p no:cacheprovider
+          python -m coverage report --skip-covered --fail-under=90

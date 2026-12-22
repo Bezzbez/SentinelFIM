@@ -1,0 +1,104 @@
+{# Everything that comes from outside goes through "printable", which makes control and
+   direction characters visible. Jinja then escapes HTML automatically. #}
+
+{# Icons drawn for FIMS on a 24 x 24 grid. Inline SVG uses attributes, not styles, so the
+   content security policy allows it. They are decorative: the text next to them says it all. #}
+{% set ICONS = {
+  'overview': '<rect x="3" y="3" width="7.5" height="9" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="5" rx="1.5"/><rect x="13.5" y="11" width="7.5" height="10" rx="1.5"/><rect x="3" y="15" width="7.5" height="6" rx="1.5"/>',
+  'alert': '<path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5"/><path d="M12 17.2v.1"/>',
+  'files': '<path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5"/><path d="m9 14 2 2 4-4"/>',
+  'history': '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  'reports': '<path d="M7 3h10a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 17 21H7a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 7 3z"/><path d="M9 8h6"/><path d="M9 12h6"/><path d="M9 16h3.5"/>',
+  'settings': '<path d="M4 6h9"/><path d="M17 6h3"/><circle cx="15" cy="6" r="2"/><path d="M4 12h3"/><path d="M11 12h9"/><circle cx="9" cy="12" r="2"/><path d="M4 18h11"/><path d="M19 18h1"/><circle cx="17" cy="18" r="2"/>',
+  'logout': '<path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14"/><path d="M10 8l-4 4 4 4"/><path d="M6 12h10"/>',
+  'shield': '<path d="M12 2.8 4.5 5.8v5.7c0 4.8 3.2 8.4 7.5 9.9 4.3-1.5 7.5-5.1 7.5-9.9V5.8z"/>',
+  'shield-good': '<path d="M12 2.8 4.5 5.8v5.7c0 4.8 3.2 8.4 7.5 9.9 4.3-1.5 7.5-5.1 7.5-9.9V5.8z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
+  'shield-warning': '<path d="M12 2.8 4.5 5.8v5.7c0 4.8 3.2 8.4 7.5 9.9 4.3-1.5 7.5-5.1 7.5-9.9V5.8z"/><path d="M12 8v4.5"/><path d="M12 15.5v.1"/>',
+  'shield-critical': '<path d="M12 2.8 4.5 5.8v5.7c0 4.8 3.2 8.4 7.5 9.9 4.3-1.5 7.5-5.1 7.5-9.9V5.8z"/><path d="m9.5 9.5 5 5"/><path d="m14.5 9.5-5 5"/>',
+  'pulse': '<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',
+  'file-new': '<path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5"/><path d="M12 11v6"/><path d="M9 14h6"/>',
+  'file-changed': '<path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5"/><path d="m9 17 .5-2 4-4 1.5 1.5-4 4z"/>',
+  'file-deleted': '<path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5"/><path d="M9 14h6"/>',
+  'critical': '<path d="M8.3 3h7.4L21 8.3v7.4L15.7 21H8.3L3 15.7V8.3z"/><path d="M12 8v4.5"/><path d="M12 15.5v.1"/>',
+  'monitor': '<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
+  'fingerprint': '<path d="M6.5 18.5c1-1.8 1.5-4 1.5-6.5a4 4 0 0 1 8 0c0 1.2-.1 2.4-.3 3.5"/><path d="M12 12c0 3.2-.8 6-2.2 8.3"/><path d="M15 19.5c.3-.6.6-1.3.8-2"/><path d="M4.5 14.5c.3-.8.5-1.6.5-2.5a7 7 0 0 1 12.5-4.3"/><path d="M19 10.5c.3 1.5.2 3.2-.2 4.8"/>',
+  'check': '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  'path': '<path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/>',
+  'lock': '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
+} %}
+
+{% macro icon(name, size=20) -%}
+<svg class="icon" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">{{ ICONS[name]|safe }}</svg>
+{%- endmacro %}
+
+{% macro severity(level) -%}
+<span class="severity {{ level|lower }}"><span aria-hidden="true">{{
+  {'CRITICAL': '◆', 'HIGH': '▲', 'MEDIUM': '●', 'LOW': '○', 'INFO': '·'}[level.value] }}</span>{{ level|capitalize }}</span>
+{%- endmacro %}
+
+{% macro words(name) -%}
+{{ name|replace('_', ' ')|capitalize }}
+{%- endmacro %}
+
+{% macro time(timestamp) -%}
+<time datetime="{{ timestamp }}">{{ timestamp|moment }}</time>
+{%- endmacro %}
+
+{% macro event_table(events) %}
+<div class="scroll">
+<table class="events">
+  <thead><tr><th>Time (UTC)</th><th>Severity</th><th>Event</th><th>Path</th></tr></thead>
+  <tbody>
+  {% for event in events %}
+    <tr>
+      <td class="fixed">{{ time(event.timestamp) }}</td>
+      <td>{{ severity(event.severity) }}</td>
+      <td><a href="{{ url_for('pages.event', event_id=event.event_id) }}">{{ words(event.event_type) }}</a></td>
+      <td class="path">{{ (event.path if event.path is not none else event.detail)|printable }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endmacro %}
+
+{% macro sortable(label, key, sort, order) %}
+{% set next = 'asc' if sort == key and order == 'desc' else 'desc' %}
+<th aria-sort="{{ {'asc': 'ascending', 'desc': 'descending'}[order] if sort == key else 'none' }}">
+  <a href="{{ same_page(sort=key, order=next, page=1) }}">{{ label }}<span aria-hidden="true">{{
+    {'asc': ' ↑', 'desc': ' ↓'}[order] if sort == key else '' }}</span></a></th>
+{% endmacro %}
+
+{% macro event_filters(severities, types) %}
+<form class="filters" method="get">
+  <label>From <input type="date" name="since" value="{{ request.args.get('since', '') }}"></label>
+  <label>Until <input type="date" name="until" value="{{ request.args.get('until', '') }}"></label>
+  <label>Severity
+    <select name="severity">
+      <option value="">All</option>
+      {% for level in severities %}
+      <option value="{{ level }}"{% if request.args.get('severity') == level %} selected{% endif %}>{{ level|capitalize }}{% if not loop.last %} or higher{% endif %}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Event
+    <select name="type">
+      <option value="">All</option>
+      {% for type in types %}
+      <option value="{{ type }}"{% if request.args.get('type') == type %} selected{% endif %}>{{ words(type) }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="wide">Search <input type="search" name="search" maxlength="500" placeholder="Path, detail, hash or event ID" value="{{ request.args.get('search', '') }}"></label>
+  <button>Apply</button>
+  {% if request.args %}<a class="reset" href="{{ url_for(request.endpoint) }}">Clear</a>{% endif %}
+</form>
+{% endmacro %}
+
+{% macro paging(page, pages, total, noun) %}
+<nav class="paging" aria-label="Pages">
+  <span>{{ '{:,}'.format(total) }} {{ noun }}{{ '' if total == 1 else 's' }} · page {{ page }} of {{ pages }}</span>
+  {% if page > 1 %}<a href="{{ same_page(page=page - 1) }}">Previous</a>{% endif %}
+  {% if page < pages %}<a href="{{ same_page(page=page + 1) }}">Next</a>{% endif %}
+</nav>
+{% endmacro %}

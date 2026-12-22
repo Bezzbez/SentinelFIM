@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% from "macros.html" import event_filters, event_table, paging with context %}
+{% block title %}Event history{% endblock %}
+{% block content %}
+<div class="heading"><h1>Event history</h1></div>
+{{ event_filters(severities, types) }}
+<section class="card">
+  {% if events %}{{ event_table(events) }}{% else %}
+  <p class="empty">{{ 'No event matches these filters.' if request.args else 'No events were recorded yet.' }}</p>
+  {% endif %}
+  {{ paging(page, pages, total, 'event') }}
+</section>
+{% endblock %}

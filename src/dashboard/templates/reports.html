@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "macros.html" import paging, time with context %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="heading"><h1>Reports</h1></div>
+<section class="card">
+  <h2>New security summary</h2>
+  <p>Recommendations, the state of the baseline and the monitoring, the latest verification, and the events of a period.</p>
+  <form class="actions" method="post" action="{{ url_for('pages.create_summary') }}">
+    <input type="hidden" name="form_token" value="{{ form_token() }}">
+    <label>Period
+      <select name="days">
+        {% for days in summary_days %}<option value="{{ days }}">Last {{ days }} days</option>{% endfor %}
+      </select>
+    </label>
+    <button name="format" value="txt">Create TXT</button>
+    <button name="format" value="json">Create JSON</button>
+  </form>
+</section>
+<section class="card">
+  <h2>New verification report</h2>
+  {% if latest %}
+  <p>About the verification of {{ time(latest.verified_at) }} UTC, with {{ '{:,}'.format(latest.findings|length) }} difference(s).</p>
+  <form class="actions" method="post">
+    <input type="hidden" name="form_token" value="{{ form_token() }}">
+    <button name="format" value="txt">Create TXT</button>
+    <button name="format" value="json">Create JSON</button>
+  </form>
+  {% elif latest_problem %}
+  <p class="state critical"><span class="dot" aria-hidden="true"></span>{{ latest_problem|printable }}</p>
+  {% else %}
+  <p>There is no verification to report yet. <a href="{{ url_for('pages.files') }}">Verify now</a></p>
+  {% endif %}
+</section>
+<section class="card">
+  <h2>Earlier reports</h2>
+  {% if reports %}
+  <div class="scroll">
+  <table class="events">
+    <thead><tr><th>Created (UTC)</th><th>Kind</th><th>Format</th><th class="right">Size</th><th>Name</th><th>Open</th></tr></thead>
+    <tbody>
+    {% for report in reports %}
+      <tr>
+        <td class="fixed">{{ time(report.created_at) }}</td>
+        <td>{{ report.kind }}</td>
+        <td>{{ report.format }}</td>
+        <td class="right">{{ report.size|filesizeformat }}</td>
+        <td class="path">{{ report.name }}</td>
+        <td class="fixed"><a href="{{ url_for('pages.report', name=report.name) }}" aria-label="View {{ report.name }}">View</a> · <a href="{{ url_for('pages.report', name=report.name, download=1) }}" aria-label="Download {{ report.name }}">Download</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="empty">No reports were created yet.</p>
+  {% endif %}
+  {{ paging(page, pages, total, 'report') }}
+</section>
+{% endblock %}

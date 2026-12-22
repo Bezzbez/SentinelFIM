@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% from "macros.html" import paging, time, words with context %}
+{% block title %}File integrity{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+{% endblock %}
+{% block content %}
+<div class="heading"{% if verification.running %} data-refresh="2" data-reload-when-done{% endif %}>
+  <h1>File integrity</h1>
+  <form method="post" action="{{ url_for('pages.start_verification') }}">
+    <input type="hidden" name="form_token" value="{{ form_token() }}">
+    <button{% if verification.running %} disabled{% endif %}>{{ 'Verifying…' if verification.running else 'Verify now' }}</button>
+  </form>
+</div>
+{% if verification.message and not verification.running %}
+<p class="notice {{ verification.level }}" role="status">{{ verification.message|printable }}</p>
+{% endif %}
+
+<div class="tiles state-tiles">
+  <section class="card tile">
+    <h2>Baseline</h2>
+    <p class="state {{ baseline.level }}"><span class="dot" aria-hidden="true"></span>{{ baseline.label }}</p>
+    {% if baseline.baseline %}<p class="hint">Approved {{ time(baseline.baseline.created_at) }} UTC{% if baseline.baseline.reason %}: {{ baseline.baseline.reason|printable }}{% endif %}</p>{% endif %}
+    {% if baseline.detail %}<p>{{ baseline.detail|printable }}</p>{% endif %}
+  </section>
+  <section class="card tile">
+    <h2>Last verified</h2>
+    {% if latest %}
+    <p class="state {{ 'good' if latest_is_current else 'warning' }}"><span class="dot" aria-hidden="true"></span><span>{{ time(latest.verified_at) }} UTC</span></p>
+    {% if not latest_is_current %}<p>It used another baseline, so its result is not shown below.</p>{% endif %}
+    {% else %}
+    <p class="state {{ 'critical' if latest_problem else 'warning' }}"><span class="dot" aria-hidden="true"></span>{{ 'Result not trusted' if latest_problem else 'Never' }}</p>
+    {% if latest_problem %}<p>{{ latest_problem|printable }}</p>{% endif %}
+    {% endif %}
+  </section>
+  <section class="card tile">
+    <h2>Monitored directories</h2>
+    <ul class="plain">
+    {% for directory in config.monitored_directories %}<li class="path">{{ directory.label|printable }}</li>{% endfor %}
+    </ul>
+    <p class="hint">Approve changes on the command line: <code>python -m src.main baseline --overwrite</code></p>
+  </section>
+</div>
+
+<form class="filters" method="get">
+  <label>State
+    <select name="state">
+      <option value="">All</option>
+      {% for state in states %}
+      <option value="{{ state }}"{% if request.args.get('state') == state %} selected{% endif %}>{{ words(state) }} ({{ '{:,}'.format(counts[state]) }})</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="wide">Search <input type="search" name="search" maxlength="500" placeholder="Path" value="{{ request.args.get('search', '') }}"></label>
+  <button>Apply</button>
+  {% if request.args %}<a class="reset" href="{{ url_for('pages.files') }}">Clear</a>{% endif %}
+</form>
+<section class="card">
+  {% if rows %}
+  <div class="scroll">
+  <table class="events">
+    <thead><tr><th>State</th><th>Path</th><th class="right">Approved size</th><th>SHA-256</th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+      <tr>
+        <td><span class="severity {{ {'UNCHANGED': 'info', 'NOT_VERIFIED': 'info', 'METADATA_CHANGED': 'low'}.get(row.state, 'medium') }}"><span aria-hidden="true">{{ {'UNCHANGED': '✓', 'NOT_VERIFIED': '·', 'NEW': '+', 'DELETED': '−', 'ERROR': '!'}.get(row.state, '●') }}</span>{{ words(row.state) }}</span></td>
+        <td class="path">{{ row.path|printable }}{% if row.detail %}<span class="hint">{{ row.detail|printable }}</span>{% endif %}</td>
+        <td class="right">{{ row.size|filesizeformat if row.size is not none else '–' }}</td>
+        <td class="hash" title="{{ row.sha256 or '' }}">{{ row.sha256[:16] ~ '…' if row.sha256 else '–' }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="empty">{{ 'No file matches these filters.' if request.args else 'There are no files to show.' }}</p>
+  {% endif %}
+  {{ paging(page, pages, total, 'file') }}
+</section>
+{% endblock %}

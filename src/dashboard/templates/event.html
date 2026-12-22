@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "macros.html" import event_table, severity, time, words %}
+{% block title %}{{ words(event.event_type) }}{% endblock %}
+{% block content %}
+<div class="heading"><h1>{{ words(event.event_type) }}</h1>{{ severity(event.severity) }}</div>
+<section class="card">
+  <dl class="fields">
+    <dt>Time</dt><dd>{{ time(event.timestamp) }} UTC</dd>
+    {% if event.path is not none %}<dt>Path</dt><dd class="path">{{ event.path|printable }}</dd>{% endif %}
+    {% if event.previous_path is not none %}<dt>Previous path</dt><dd class="path">{{ event.previous_path|printable }}</dd>{% endif %}
+    {% if event.detail %}<dt>Detail</dt><dd>{{ event.detail|printable }}</dd>{% endif %}
+    <dt>Verification</dt><dd>{{ words(event.verification) }}<span class="hint">{{ {
+      'OBSERVED': 'The operating system reported it, but FIMS could not confirm it.',
+      'VERIFIED_CHANGE': 'FIMS inspected the file: it differs from its last known state.',
+      'CONFIRMED_VIOLATION': 'FIMS inspected the file: it contradicts the signed baseline.',
+      'NOT_APPLICABLE': 'This event is not about a change to a file.'
+    }[event.verification.value] }}</span></dd>
+    <dt>Rules</dt><dd>{% for rule in event.rules %}<code>{{ rule|printable }}</code> {% else %}None{% endfor %}<span class="hint">docs/DETECTION.md explains each rule.</span></dd>
+    <dt>Result</dt><dd>{{ words(event.result) }}</dd>
+    <dt>Found by</dt><dd>{{ words(event.source) }}</dd>
+    {% if event.facts %}<dt>Noticed</dt><dd>{% for fact in event.facts %}{{ words(fact) }}{{ ', ' if not loop.last }}{% endfor %}</dd>{% endif %}
+    {% if event.previous_sha256 %}<dt>Previous SHA-256</dt><dd class="hash">{{ event.previous_sha256 }}</dd>{% endif %}
+    {% if event.current_sha256 %}<dt>Current SHA-256</dt><dd class="hash">{{ event.current_sha256 }}</dd>{% endif %}
+    {% if event.related_events %}<dt>Related events</dt><dd>{% for id in event.related_events %}<a href="{{ url_for('pages.events', search=id) }}">{{ id[:8]|printable }}</a> {% endfor %}</dd>{% endif %}
+    <dt>Event ID</dt><dd class="hash">{{ event.event_id }}</dd>
+  </dl>
+</section>
+{% if same_path %}
+<section class="card">
+  <h2>Other events for this path</h2>
+  {{ event_table(same_path) }}
+</section>
+{% endif %}
+{% endblock %}
